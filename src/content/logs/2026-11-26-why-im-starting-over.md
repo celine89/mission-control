@@ -1,7 +1,7 @@
 ---
 title: Why I'm starting over
 date: 2026-11-26
-mission: homelab-v2
+mission: launch-mission-control
 summary: The first build grew without a plan. This time every decision gets written down before it gets made.
 ---
 

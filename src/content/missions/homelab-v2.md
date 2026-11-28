@@ -1,17 +1,17 @@
 ---
 title: 'Homelab v2: rebuild the station from scratch'
-status: active
+status: planned
 objective: Rebuild my homelab on new nodes, documented from day zero, with every service defined in Git and nothing configured by hand.
-launched: 2026-11-26
+launched: 
 topics: [kubernetes, linux, networking, homelab]
 ---
 
 ## Plan
-- [x] Write Day 0: why I'm rebuilding
-- [x] List what runs on the station
+- [] Write Day 0: why I'm rebuilding
+- [] List what runs on the station
 
 ## Hardware
-- [x] Shortlist node options
+- [] Shortlist node options
 - [ ] Order the nodes
 
 ## Base OS

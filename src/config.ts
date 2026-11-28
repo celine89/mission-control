@@ -2,7 +2,7 @@
 export const SITE = {
   name: 'Ciso',
   tagline: 'mission control',
-  repoUrl: 'https://github.com/YOUR-USERNAME/my-galaxy',
+  repoUrl: 'https://github.com/celine89/mission-control',
 };
 
 // Leave empty until your homelab publishes live numbers.
