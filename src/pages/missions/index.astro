@@ -1,0 +1,52 @@
+---
+import Base from '../../layouts/Base.astro';
+import { parseMission } from '../../lib/missions';
+import { sortedMissions } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+const missions = (await sortedMissions()).map((m) => ({ m, p: parseMission(m.body) }));
+const groups = [
+  { title: 'Active', items: missions.filter(({ m }) => m.data.status === 'active') },
+  { title: 'Planned', items: missions.filter(({ m }) => m.data.status === 'planned') },
+  { title: 'Retired', items: missions.filter(({ m }) => m.data.status === 'retired') },
+].filter((g) => g.items.length > 0);
+---
+<Base title="Missions" active="missions">
+  <div class="page-head">
+    <h1>Missions</h1>
+    <p class="soft" style="margin:0;font-size:18px">Bigger goals with a start and an end. Each one collects its own logs and notes.</p>
+  </div>
+  {groups.map((g) => (
+    <section class="group">
+      <h2 class="mono group-title">{g.title}</h2>
+      <div class="list">
+        {g.items.map(({ m, p }) => (
+          <a href={url(`missions/${m.id}/`)} class:list={['card plain item', m.data.status]}>
+            <h3>{m.data.title}</h3>
+            <p class="soft" style="margin:0">{m.data.objective}</p>
+            {p.total > 0 && (
+              <>
+                <span class="bar" aria-hidden="true"><span style={`width:${p.pct}%`}></span></span>
+                <span class="mono">{p.done} of {p.total} tasks</span>
+              </>
+            )}
+          </a>
+        ))}
+      </div>
+    </section>
+  ))}
+</Base>
+
+<style>
+  .group + .group { margin-top: 36px; }
+  .group-title { font-size: 13px; font-weight: 500; margin-bottom: 12px; }
+  .list { display: flex; flex-direction: column; gap: 16px; }
+  .item { color: var(--text); gap: 10px; }
+  .item h3 { font-size: 20px; }
+  .item:hover { border-color: var(--text-muted); color: var(--text); }
+  .item.planned { background: transparent; border-style: dashed; border-color: var(--line-strong); }
+  .item.retired { opacity: 0.75; }
+  .bar { display: block; height: 6px; border-radius: 999px; background: var(--orbit); overflow: hidden; max-width: 480px; }
+  .bar span { display: block; height: 6px; background: var(--accent); }
+  .retired .bar span { background: var(--text-muted); }
+</style>

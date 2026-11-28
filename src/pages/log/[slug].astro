@@ -1,0 +1,33 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { dayNumber, formatDate } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const logs = await getCollection('logs');
+  return logs.map((log) => ({ params: { slug: log.id }, props: { log } }));
+}
+
+const { log } = Astro.props;
+const { Content } = await render(log);
+const day = await dayNumber(log);
+const mission = log.data.mission ? await getEntry(log.data.mission) : undefined;
+---
+<Base title={log.data.title} active="log">
+  <nav aria-label="Breadcrumb" class="mono crumbs">
+    <a href={url('log/')}>captain’s log</a><span aria-hidden="true">/</span><span>day {day}</span>
+  </nav>
+  <article>
+    <header class="page-head">
+      <span class="mono">Day {day} · {formatDate(log.data.date)}{log.data.kind === 'blackbox' && ' · black box'}{log.data.kind === 'win' && ' · win'}</span>
+      <h1>{log.data.title}</h1>
+      {mission && <span class="mono">mission <a href={url(`missions/${mission.id}/`)}>{mission.data.title}</a></span>}
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  .crumbs { display: flex; gap: 8px; padding-top: 16px; }
+</style>

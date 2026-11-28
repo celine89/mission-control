@@ -1,0 +1,39 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { dayNumber, formatDate } from '../lib/content';
+import { url } from '../lib/paths';
+
+interface Props { logs: CollectionEntry<'logs'>[]; showSummary?: boolean }
+const { logs, showSummary = true } = Astro.props;
+const items = await Promise.all(logs.map(async (l) => ({ l, day: await dayNumber(l) })));
+---
+{items.length === 0 ? (
+  <p class="soft" style="margin:0">No log entries yet. Add a file to <code>src/content/logs/</code>.</p>
+) : (
+  <ol class="timeline">
+    {items.map(({ l, day }, i) => (
+      <li>
+        <a href={url(`log/${l.id}/`)} class="plain entry">
+          <span class:list={['mono', 'when', { first: i === 0, blackbox: l.data.kind === 'blackbox', win: l.data.kind === 'win' }]}>
+            Day {day} · {l.data.kind === 'blackbox' ? 'black box' : l.data.kind === 'win' ? 'win' : formatDate(l.data.date)}
+          </span>
+          <span class="title">{l.data.title}</span>
+          {showSummary && l.data.summary && <span class="soft summary">{l.data.summary}</span>}
+        </a>
+      </li>
+    ))}
+  </ol>
+)}
+
+<style>
+  .timeline { list-style: none; margin: 0 0 0 4px; padding: 0; border-left: 1px solid var(--line-strong); }
+  li + li { margin-top: 18px; }
+  .entry { display: flex; flex-direction: column; gap: 4px; padding-left: 18px; color: var(--text); }
+  .entry:hover .title { text-decoration: underline; }
+  .when { font-size: 11px; }
+  .when.first { color: var(--accent); }
+  .when.blackbox { color: var(--warn); }
+  .when.win { color: #7FE0A0; }
+  .title { font-size: 15px; font-weight: 600; }
+  .summary { font-size: 14px; line-height: 1.5; }
+</style>

@@ -1,0 +1,94 @@
+---
+import '../styles/global.css';
+import { SITE } from '../config';
+import { url } from '../lib/paths';
+
+interface Props {
+  title?: string;
+  description?: string;
+  active?: 'galaxy' | 'learning' | 'missions' | 'log' | 'about';
+}
+const { title, description = 'A map of everything I’m learning in infrastructure.', active } = Astro.props;
+const pageTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} · ${SITE.tagline}`;
+
+// Same starfield on every page (deterministic, so it doesn't jump between pages).
+let seed = 7;
+const rnd = () => ((seed = (seed * 9301 + 49297) % 233280), seed / 233280);
+const stars = Array.from({ length: 90 }, () => ({
+  x: (rnd() * 100).toFixed(2),
+  y: (rnd() * 100).toFixed(2),
+  size: rnd() > 0.85 ? 2 : 1,
+  delay: (rnd() * 4).toFixed(1),
+}));
+
+const nav = [
+  { key: 'galaxy', label: 'Galaxy', href: url('') },
+  { key: 'learning', label: 'Learning', href: url('learning/') },
+  { key: 'missions', label: 'Missions', href: url('missions/') },
+  { key: 'log', label: 'Captain’s log', href: url('log/') },
+  { key: 'about', label: 'About', href: url('about/') },
+];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/svg+xml" href={url('favicon.svg')} />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <title>{pageTitle}</title>
+  </head>
+  <body>
+    <div class="stars" aria-hidden="true">
+      {stars.map((s) => (
+        <span style={`left:${s.x}%;top:${s.y}%;width:${s.size}px;height:${s.size}px;animation-delay:${s.delay}s`} />
+      ))}
+    </div>
+
+    <header class="container site-header">
+      <a href={url('')} class="brand plain">
+        <span class="brand-dot" aria-hidden="true"></span>
+        {SITE.name} · {SITE.tagline}
+      </a>
+      <nav aria-label="Main">
+        {nav.map((item) => (
+          <a href={item.href} class:list={['nav-link plain', { active: active === item.key }]} aria-current={active === item.key ? 'page' : undefined}>
+            {item.label}
+          </a>
+        ))}
+      </nav>
+    </header>
+
+    <main class="container">
+      <slot />
+    </main>
+
+    <footer class="container site-footer mono">
+      <span>Written in Markdown · <a href={SITE.repoUrl}>source on GitHub</a></span>
+      <span>Hosted on GitHub Pages · moving to the station soon</span>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .site-header {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 16px; padding-top: calc(28px + env(safe-area-inset-top, 0px)); padding-bottom: 28px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-family: var(--font-display); font-weight: 700; font-size: 18px; color: var(--text); }
+  .brand-dot { width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 55%, transparent); }
+  nav { display: flex; flex-wrap: wrap; gap: 6px; }
+  .nav-link { padding: 10px 14px; border-radius: 999px; font-size: 14px; color: var(--link); }
+  .nav-link:hover { color: #fff; background: var(--panel-hover); }
+  .nav-link.active { background: var(--panel-hover); color: var(--text); }
+  .site-footer {
+    display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px;
+    margin-top: 48px; padding-top: 28px; padding-bottom: 48px; border-top: 1px solid #1E2540;
+  }
+</style>

@@ -1,0 +1,35 @@
+---
+import { getCollection, getEntry, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { statusLabel, formatDate } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const notes = await getCollection('notes');
+  return notes.map((note) => ({ params: { slug: note.id }, props: { note } }));
+}
+
+const { note } = Astro.props;
+const { Content } = await render(note);
+const topic = note.data.topic ? await getEntry(note.data.topic) : undefined;
+const mission = note.data.mission ? await getEntry(note.data.mission) : undefined;
+---
+<Base title={note.data.title} active="learning">
+  <nav aria-label="Breadcrumb" class="mono crumbs">
+    <a href={url('')}>galaxy</a><span aria-hidden="true">/</span>
+    {topic ? <a href={url(`topics/${topic.id}/`)}>{topic.id}</a> : <a href={url('explore/')}>exploration zone</a>}
+    <span aria-hidden="true">/</span><span>{note.id}</span>
+  </nav>
+  <article>
+    <header class="page-head">
+      <span class="mono">{note.data.type} · {statusLabel[note.data.status]}{note.data.date && ` · ${formatDate(note.data.date)}`}</span>
+      <h1>{note.data.title}</h1>
+      {mission && <span class="mono">part of mission <a href={url(`missions/${mission.id}/`)}>{mission.data.title}</a></span>}
+    </header>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+
+<style>
+  .crumbs { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; }
+</style>

@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import TopicCard from '../components/TopicCard.astro';
+import { sortedTopics } from '../lib/content';
+import { url } from '../lib/paths';
+const topics = await sortedTopics();
+---
+<Base title="Learning Orbit" active="learning">
+  <div class="page-head">
+    <h1>Learning Orbit</h1>
+    <p class="soft" style="margin:0;font-size:18px">Everything I’m studying, one card per topic. Dashed cards are topics I haven’t explored yet.</p>
+  </div>
+  <div class="cards">
+    {topics.map((t) => <TopicCard topic={t} />)}
+  </div>
+  <p style="margin-top:24px"><a href={url('notes/')}>Browse every note</a></p>
+</Base>
+
+<style>
+  .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+</style>

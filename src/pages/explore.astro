@@ -1,0 +1,37 @@
+---
+import Base from '../layouts/Base.astro';
+import { explorationNotes, statusLabel } from '../lib/content';
+import { url } from '../lib/paths';
+const notes = await explorationNotes();
+const groups = [
+  { title: 'Research', items: notes.filter((n) => n.data.type === 'research') },
+  { title: 'Design and planning', items: notes.filter((n) => n.data.type === 'design') },
+  { title: 'Still finding a topic', items: notes.filter((n) => n.data.type !== 'research' && n.data.type !== 'design') },
+].filter((g) => g.items.length > 0);
+---
+<Base title="Exploration Zone">
+  <div class="page-head">
+    <h1>Exploration Zone</h1>
+    <p class="soft" style="margin:0;font-size:18px">Research, ideas and plans in progress. Rough on purpose.</p>
+  </div>
+  {groups.length === 0 && <p class="soft">Nothing here yet. Notes with <code>type: research</code> or <code>type: design</code>, or without a topic, appear here.</p>}
+  <div class="groups">
+    {groups.map((g) => (
+      <section class="card">
+        <h2>{g.title}</h2>
+        <div>
+          {g.items.map((n) => (
+            <a href={url(`notes/${n.id}/`)} class="row-link">
+              <span>{n.data.title}</span>
+              <span class="mono">{statusLabel[n.data.status]}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .groups { display: flex; flex-direction: column; gap: 20px; }
+</style>

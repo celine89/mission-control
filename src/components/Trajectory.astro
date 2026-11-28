@@ -1,0 +1,48 @@
+---
+import type { Phase } from '../lib/missions';
+interface Props { phases: Phase[]; done: number; total: number; pct: number }
+const { phases, done, total, pct } = Astro.props;
+const current = phases.findIndex((p) => p.state === 'current');
+const reached = current === -1 ? phases.length : current + 0.5;
+const trail = phases.length ? Math.round((92 * reached) / phases.length) : 0;
+---
+<section class="card" aria-label="Mission trajectory">
+  <div class="head">
+    <h2>Trajectory</h2>
+    <span class="mono">{done} of {total} tasks complete · {pct}%</span>
+  </div>
+  <div class="scroll">
+    <div class="track" style={`--n:${phases.length}`}>
+      <div class="line" aria-hidden="true"></div>
+      <div class="line done" style={`width:${trail}%`} aria-hidden="true"></div>
+      <ol>
+        {phases.map((p) => (
+          <li class={p.state} aria-current={p.state === 'current' ? 'step' : undefined}>
+            <span class="dot" aria-hidden="true">
+              {p.state === 'current' && (
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19l4-1 9-9a3 3 0 0 0-4-4l-9 9-1 4z" /><path d="M14 6l4 4" /></svg>
+              )}
+            </span>
+            <span class="pname">{p.name}</span>
+            <span class="mono">{p.state === 'done' ? 'done' : p.state === 'current' ? 'you are here' : 'ahead'}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  </div>
+</section>
+
+<style>
+  .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .scroll { overflow-x: auto; }
+  .track { position: relative; min-width: calc(var(--n) * 105px); padding-top: 8px; }
+  .line { position: absolute; left: 4%; right: 4%; top: 22px; height: 2px; background: var(--orbit); }
+  .line.done { right: auto; background: var(--accent); }
+  ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+  li { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+  .dot { display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .done .dot { width: 18px; height: 18px; margin: 5px 0; background: var(--accent); }
+  .current .dot { width: 28px; height: 28px; background: var(--space); border: 2px solid var(--accent); box-shadow: 0 0 18px color-mix(in srgb, var(--accent) 55%, transparent); }
+  .ahead .dot { width: 16px; height: 16px; margin: 6px 0; background: var(--space); border: 1px dashed #6B7597; }
+  .pname { font-size: 14px; font-weight: 600; }
+</style>

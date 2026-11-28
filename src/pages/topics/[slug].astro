@@ -1,0 +1,58 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { topicStatusLabel, statusLabel } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const topics = await getCollection('topics');
+  return topics.map((topic) => ({ params: { slug: topic.id }, props: { topic } }));
+}
+
+const { topic } = Astro.props;
+const { Content } = await render(topic);
+const notes = (await getCollection('notes')).filter((n) => n.data.topic?.id === topic.id);
+const missions = (await getCollection('missions')).filter((m) => m.data.topics.some((t) => t.id === topic.id));
+---
+<Base title={topic.data.title} active="learning">
+  <nav aria-label="Breadcrumb" class="mono crumbs">
+    <a href={url('')}>galaxy</a><span aria-hidden="true">/</span><a href={url('learning/')}>learning orbit</a><span aria-hidden="true">/</span><span>{topic.id}</span>
+  </nav>
+  <div class="page-head">
+    <span class="mono">learning orbit · {topicStatusLabel[topic.data.status]}</span>
+    <h1>{topic.data.title}</h1>
+    <div class="prose soft"><Content /></div>
+  </div>
+
+  <div class="grid-3">
+    <section class="card">
+      <h2>Notes in orbit</h2>
+      {notes.length === 0 && <p class="soft" style="margin:0">No notes yet. Add <code>topic: {topic.id}</code> to a note to pull it in.</p>}
+      <div>
+        {notes.map((n) => (
+          <a href={url(`notes/${n.id}/`)} class="row-link">
+            <span>{n.data.title}</span>
+            <span class="mono">{statusLabel[n.data.status]}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+    {missions.length > 0 && (
+      <section class="card">
+        <h2>Missions here</h2>
+        <div>
+          {missions.map((m) => (
+            <a href={url(`missions/${m.id}/`)} class="row-link">
+              <span>{m.data.title}</span>
+              <span class="mono">{m.data.status}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    )}
+  </div>
+</Base>
+
+<style>
+  .crumbs { display: flex; gap: 8px; padding-top: 16px; }
+</style>

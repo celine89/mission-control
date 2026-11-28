@@ -1,0 +1,82 @@
+---
+import { getCollection, getEntries, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import Trajectory from '../../components/Trajectory.astro';
+import LogList from '../../components/LogList.astro';
+import { parseMission } from '../../lib/missions';
+import { sortedLogs, formatDate } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const missions = await getCollection('missions');
+  return missions.map((mission) => ({ params: { slug: mission.id }, props: { mission } }));
+}
+
+const { mission } = Astro.props;
+const { Content } = await render(mission);
+const progress = parseMission(mission.body);
+const topics = await getEntries(mission.data.topics);
+const logs = (await sortedLogs()).filter((l) => l.data.mission?.id === mission.id);
+const notes = (await getCollection('notes')).filter((n) => n.data.mission?.id === mission.id);
+const statusText = { active: 'active', planned: 'planned', retired: 'retired' }[mission.data.status];
+---
+<Base title={mission.data.title} active="missions" description={mission.data.objective}>
+  <nav aria-label="Breadcrumb" class="mono crumbs">
+    <a href={url('')}>galaxy</a><span aria-hidden="true">/</span>
+    <a href={url('missions/')}>missions</a><span aria-hidden="true">/</span>
+    <span>{mission.id}</span>
+  </nav>
+
+  <div class="page-head">
+    <span class="kicker"><span class="dot" aria-hidden="true"></span>Mission · {statusText}</span>
+    <h1>{mission.data.title}</h1>
+    <p class="soft" style="margin:0;font-size:18px;line-height:1.6">Objective: {mission.data.objective}</p>
+    <div class="meta">
+      {mission.data.launched && <span class="mono">launched {formatDate(mission.data.launched)}</span>}
+      {topics.length > 0 && <span class="mono">· touches</span>}
+      {topics.map((t) => <a href={url(`topics/${t.id}/`)} class="chip">{t.data.title}</a>)}
+    </div>
+  </div>
+
+  {progress.total > 0 && <Trajectory phases={progress.phases} done={progress.done} total={progress.total} pct={progress.pct} />}
+
+  <div class="cols">
+    <section class="card plan">
+      <h2>Flight plan</h2>
+      <div class="prose"><Content /></div>
+    </section>
+
+    <div class="side">
+      <section class="card">
+        <h2>Captain’s log for this mission</h2>
+        <LogList logs={logs} />
+      </section>
+      <section class="card">
+        <h2>Collected on this mission</h2>
+        {notes.length === 0 && <p class="soft" style="margin:0">Notes with <code>mission: {mission.id}</code> show up here.</p>}
+        <div>
+          {notes.map((n) => (
+            <a href={url(`notes/${n.id}/`)} class="row-link">
+              <span>{n.data.title}</span>
+              <span class="mono">{n.data.type} · {n.data.status}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .crumbs { display: flex; gap: 8px; padding-top: 16px; }
+  .page-head { padding-top: 20px; }
+  .kicker { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .cols { display: flex; flex-wrap: wrap; gap: 20px; padding-top: 24px; }
+  .plan { flex: 1 1 420px; min-width: 0; }
+  .plan .prose { font-size: 15px; }
+  .plan .prose :global(h2) { font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 1.4em 0 0.4em; }
+  .plan .prose :global(h2:first-child) { margin-top: 0; }
+  .side { flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px; }
+</style>

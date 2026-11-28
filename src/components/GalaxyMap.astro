@@ -1,0 +1,126 @@
+---
+// The galaxy map. Its layout is fixed: the captain in the middle, the homelab
+// station, and four planets. You never need to edit this file to add content;
+// the counts under each planet update from your Markdown automatically.
+import { getCollection } from 'astro:content';
+import Astronaut from './Astronaut.astro';
+import { url } from '../lib/paths';
+import { sortedTopics, sortedMissions, explorationNotes, discoveries } from '../lib/content';
+
+const W = 1000;
+const H = 620;
+const CX = W / 2;
+const CY = H / 2;
+// [horizontal radius, vertical radius] of the three decorative orbits
+const ORBITS: [number, number][] = [[150, 95], [260, 165], [380, 250]];
+
+const topics = await sortedTopics();
+const missions = await sortedMissions();
+const ideas = await explorationNotes();
+const finds = await discoveries();
+const activeCount = missions.filter((m) => m.data.status === 'active').length;
+const plural = (n: number, one: string, many = one + 's') => `${n} ${n === 1 ? one : many}`;
+
+const rad = (deg: number) => (deg * Math.PI) / 180;
+const at = (orbit: number, angle: number) => {
+  const [rx, ry] = ORBITS[orbit - 1];
+  return { x: CX + rx * Math.cos(rad(angle)), y: CY + ry * Math.sin(rad(angle)) };
+};
+
+// Where each region sits: [orbit, angle in degrees] (0 = right, 90 = bottom, 180 = left, 270 = top)
+const planets = [
+  {
+    name: 'Learning Orbit', href: 'learning/', color: '#4E9BF5', pos: at(2, 215),
+    sub: 'Courses, notes, labs', count: plural(topics.length, 'topic'),
+    icon: '<path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 21V5"/><path d="M8 7h7"/>',
+  },
+  {
+    name: 'Missions', href: 'missions/', color: '#46C2BE', pos: at(2, 145),
+    sub: 'Build, deploy, iterate', count: `${activeCount} active · ${missions.length} total`,
+    icon: '<path d="M5 21V4"/><path d="M5 4h12l-2 4 2 4H5"/>',
+  },
+  {
+    name: 'Exploration Zone', href: 'explore/', color: '#A78BFA', pos: at(2, 325),
+    sub: 'Research, ideas, planning', count: plural(ideas.length, 'idea'),
+    icon: '<circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/>',
+  },
+  {
+    name: 'Discoveries', href: 'discoveries/', color: '#F0A35E', pos: at(2, 35),
+    sub: 'Wins, lessons, proof', count: plural(finds.length, 'discovery', 'discoveries'),
+    icon: '<path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><path d="M12 8l1.5 2.5L16 12l-2.5 1.5L12 16l-1.5-2.5L8 12l2.5-1.5z"/>',
+  },
+].map((p) => ({
+  ...p,
+  orbStyle: `background: radial-gradient(circle at 35% 35%, color-mix(in srgb, ${p.color} 30%, white) 0%, ${p.color} 50%, color-mix(in srgb, ${p.color} 50%, black) 100%); box-shadow: 0 0 36px color-mix(in srgb, ${p.color} 35%, transparent);`,
+  wrapStyle: `left:${p.pos.x - 90}px;top:${p.pos.y - 32}px;`,
+}));
+
+const station = at(3, 270);
+---
+<div class="map-scroll">
+  <div class="map" style={`width:${W}px;height:${H}px`}>
+    {ORBITS.map(([rx, ry], i) => (
+      <div
+        class:list={['orbit', { far: i === ORBITS.length - 1 }]}
+        aria-hidden="true"
+        style={`left:${CX - rx}px;top:${CY - ry}px;width:${rx * 2}px;height:${ry * 2}px`}
+      />
+    ))}
+
+    <a href={url('topics/homelab/')} class="body station-link plain" style={`left:${station.x - 90}px;top:${station.y - 16}px;`}>
+      <span class="station" aria-hidden="true">
+        <span class="panel" /><span class="strut" /><span class="core"><span class="light" /></span><span class="strut" /><span class="panel" />
+      </span>
+      <span class="name">Homelab</span>
+      <span class="sub">the station</span>
+    </a>
+
+    <Astronaut x={CX} y={CY} />
+
+    {planets.map((p) => (
+      <a href={url(p.href)} class="body plain" style={p.wrapStyle}>
+        <span class="orb" style={p.orbStyle} aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" set:html={p.icon} />
+        </span>
+        <span class="name">{p.name}</span>
+        <span class="sub">{p.sub}</span>
+        <span class="count">{p.count}</span>
+      </a>
+    ))}
+  </div>
+</div>
+<p class="hint mono">Land on a planet to see what’s there.</p>
+
+<style>
+  .map-scroll { overflow-x: auto; padding: 8px 0; }
+  .map { position: relative; margin: 0 auto; }
+  .orbit { position: absolute; border-radius: 50%; border: 1px solid var(--orbit); }
+  .orbit.far { border-style: dashed; }
+
+  .body {
+    position: absolute; width: 180px; z-index: 1;
+    display: flex; flex-direction: column; align-items: center; gap: 3px; text-align: center;
+  }
+  .orb {
+    width: 64px; height: 64px; border-radius: 50%; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: center;
+    transition: transform 0.25s ease;
+  }
+  .body:hover .orb { transform: scale(1.1); }
+  .name { font-family: var(--font-display); font-weight: 700; font-size: 16px; color: var(--text); }
+  .sub { font-size: 13px; color: var(--text-soft); }
+  .count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); }
+
+  .station { display: flex; align-items: center; gap: 3px; height: 32px; margin-bottom: 6px; transition: transform 0.25s ease; }
+  .station-link:hover .station { transform: scale(1.1); }
+  .station .panel { width: 24px; height: 12px; border-radius: 2px; background: repeating-linear-gradient(90deg, #4A6BD0 0 5px, #2E4590 5px 6px); }
+  .station .strut { width: 4px; height: 2px; background: var(--text-muted); }
+  .station .core { position: relative; width: 26px; height: 26px; border-radius: 8px; background: #C8D0E6; box-shadow: inset 0 -6px 0 #8C96B5; }
+  .station .light {
+    position: absolute; top: 5px; right: 5px; width: 5px; height: 5px; border-radius: 50%;
+    background: var(--warn); animation: blink 2.4s ease-in-out infinite;
+  }
+  @keyframes blink { 0%, 60%, 100% { opacity: 1; } 70%, 90% { opacity: 0.2; } }
+
+  .hint { text-align: center; margin: 12px 0 0; }
+</style>

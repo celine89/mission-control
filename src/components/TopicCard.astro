@@ -1,0 +1,38 @@
+---
+import type { CollectionEntry } from 'astro:content';
+import { getCollection } from 'astro:content';
+import { url } from '../lib/paths';
+
+interface Props { topic: CollectionEntry<'topics'> }
+const { topic } = Astro.props;
+const notes = (await getCollection('notes')).filter((n) => n.data.topic?.id === topic.id);
+const complete = notes.filter((n) => n.data.status === 'star').length;
+const drafts = notes.length - complete;
+const parts = [
+  complete && `${complete} note${complete === 1 ? '' : 's'}`,
+  drafts && `${drafts} draft${drafts === 1 ? '' : 's'}`,
+].filter(Boolean);
+const planned = topic.data.status === 'planned';
+---
+<a href={url(`topics/${topic.id}/`)} class:list={['topic plain', { planned }]}>
+  <span class="title">{topic.data.title}</span>
+  {topic.data.focus && <span class="focus">{topic.data.focus}</span>}
+  <span class="meta mono">
+    {planned ? 'Not explored yet' : parts.length ? parts.join(' · ') : 'No notes yet'}
+  </span>
+</a>
+
+<style>
+  .topic {
+    display: flex; flex-direction: column; gap: 8px; padding: 20px;
+    border-radius: 14px; background: var(--panel); border: 1px solid var(--line);
+    color: var(--text);
+  }
+  .topic:hover { border-color: var(--text-muted); color: var(--text); }
+  .title { font-family: var(--font-display); font-weight: 700; font-size: 18px; }
+  .focus { font-size: 14px; color: var(--text-soft); }
+  .meta { color: #7FD8E0; margin-top: auto; }
+  .planned { background: transparent; border-style: dashed; border-color: var(--line-strong); }
+  .planned .title, .planned .focus { color: var(--text-muted); }
+  .planned .meta { color: var(--text-muted); }
+</style>

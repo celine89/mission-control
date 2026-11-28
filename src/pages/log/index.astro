@@ -1,0 +1,13 @@
+---
+import Base from '../../layouts/Base.astro';
+import LogList from '../../components/LogList.astro';
+import { sortedLogs } from '../../lib/content';
+const logs = await sortedLogs();
+---
+<Base title="Captain’s log" active="log">
+  <div class="page-head">
+    <h1>Captain’s log</h1>
+    <p class="soft" style="margin:0;font-size:18px">What I worked on, day by day, including what broke and how I fixed it.</p>
+  </div>
+  <div class="card" style="max-width:760px"><LogList logs={logs} /></div>
+</Base>

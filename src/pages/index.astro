@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import GalaxyMap from '../components/GalaxyMap.astro';
+import ActiveMission from '../components/ActiveMission.astro';
+import Telemetry from '../components/Telemetry.astro';
+import LogList from '../components/LogList.astro';
+import { sortedLogs, explorationNotes } from '../lib/content';
+import { url } from '../lib/paths';
+
+const latestLogs = (await sortedLogs()).slice(0, 3);
+const ideas = (await explorationNotes()).slice(0, 6);
+---
+<Base active="galaxy">
+  <section class="hero">
+    <span class="mono path">Linux → Docker → Kubernetes → Homelab → Cloud</span>
+    <h1>A map of everything I’m learning in infrastructure</h1>
+    <p class="soft lead">
+      The astronaut in the middle is me. The station is my homelab, and each planet holds part of
+      the journey: what I’m learning, my missions, ideas I’m exploring, and what I’ve discovered.
+    </p>
+    <div class="actions">
+      <a href="#galaxy" class="btn btn-primary">Explore the galaxy</a>
+      <a href={url('log/')} class="btn btn-ghost">Read the captain’s log</a>
+    </div>
+  </section>
+
+  <section id="galaxy" aria-label="Topic map">
+    <GalaxyMap />
+  </section>
+
+  <section class="block">
+    <ActiveMission />
+  </section>
+
+  <section class="grid-3 block-tight">
+    <Telemetry />
+
+    <div class="card">
+      <h2>Captain’s log</h2>
+      <LogList logs={latestLogs} showSummary={false} />
+      <a href={url('log/')}>Full mission timeline</a>
+    </div>
+
+    <div class="card">
+      <h2>Exploration Zone</h2>
+      <p class="soft" style="margin:0">Research and ideas still taking shape.</p>
+      <div class="chips">
+        {ideas.length === 0 && <span class="soft">Nothing being explored right now.</span>}
+        {ideas.map((n) => (
+          <a href={url(`notes/${n.id}/`)} class="chip">{n.data.title} · {n.data.status}</a>
+        ))}
+      </div>
+      <a href={url('explore/')}>Enter the Exploration Zone</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .hero { display: flex; flex-direction: column; gap: 18px; padding: 56px 0 24px; max-width: 760px; }
+  .path { letter-spacing: 0.04em; }
+  h1 { font-size: clamp(36px, 6vw, 56px); letter-spacing: -0.02em; line-height: 1.05; }
+  .lead { margin: 0; font-size: 18px; line-height: 1.6; }
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px; }
+  #galaxy { padding-top: 24px; }
+  .block { padding-top: 56px; }
+  .block-tight { padding-top: 28px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+</style>

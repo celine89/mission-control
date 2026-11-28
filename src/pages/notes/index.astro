@@ -1,0 +1,50 @@
+---
+import { getCollection } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { statusLabel, sortedTopics } from '../../lib/content';
+import { url } from '../../lib/paths';
+
+const notes = await getCollection('notes');
+const topics = await sortedTopics();
+const groups = topics
+  .map((t) => ({ id: t.id, title: t.data.title, notes: notes.filter((n) => n.data.topic?.id === t.id) }))
+  .filter((g) => g.notes.length > 0);
+const belt = notes.filter((n) => !n.data.topic);
+---
+<Base title="All notes" active="learning">
+  <div class="page-head">
+    <h1>All notes</h1>
+    <p class="soft" style="margin:0;font-size:18px">Grouped by topic. Notes without a topic are at the bottom.</p>
+  </div>
+  <div class="groups">
+    {groups.map((g) => (
+      <section class="card">
+        <h2><a href={url(`topics/${g.id}/`)} class="plain" style="color:inherit">{g.title}</a></h2>
+        <div>
+          {g.notes.map((n) => (
+            <a href={url(`notes/${n.id}/`)} class="row-link">
+              <span>{n.data.title}</span>
+              <span class="mono">{n.data.type} · {statusLabel[n.data.status]}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+    ))}
+    <section class="card">
+      <h2>No topic yet</h2>
+      {belt.length === 0 && <p class="soft" style="margin:0">Empty: every note has a topic.</p>}
+      <div>
+        {belt.map((n) => (
+          <a href={url(`notes/${n.id}/`)} class="row-link">
+            <span>{n.data.title}</span>
+            <span class="mono">{n.data.type} · {statusLabel[n.data.status]}</span>
+          </a>
+        ))}
+      </div>
+    </section>
+  </div>
+</Base>
+
+<style>
+  .groups { display: flex; flex-direction: column; gap: 20px; }
+</style>

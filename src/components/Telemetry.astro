@@ -1,0 +1,53 @@
+---
+import { TELEMETRY_URL } from '../config';
+import { url } from '../lib/paths';
+---
+<div class="card" id="station" data-telemetry-url={TELEMETRY_URL}>
+  <div class="head">
+    <h2>Station telemetry</h2>
+    <span class="state mono" data-state>
+      <span class="led" aria-hidden="true"></span><span data-state-text>under construction</span>
+    </span>
+  </div>
+  <p class="soft" style="margin:0">Live readings from the homelab once it’s back online.</p>
+  <div class="stats">
+    <div><span class="mono">nodes</span><strong data-field="nodes">—</strong></div>
+    <div><span class="mono">pods</span><strong data-field="pods">—</strong></div>
+    <div><span class="mono">uptime</span><strong data-field="uptime">—</strong></div>
+  </div>
+  <a href={url('topics/homelab/')}>Station blueprints and build log</a>
+</div>
+
+<script>
+  // Runs in the visitor's browser. Fetches live numbers from your homelab
+  // when TELEMETRY_URL is set in src/config.ts.
+  const card = document.querySelector<HTMLElement>('[data-telemetry-url]');
+  const src = card?.dataset.telemetryUrl;
+  if (card && src) {
+    const stateText = card.querySelector('[data-state-text]')!;
+    const state = card.querySelector<HTMLElement>('[data-state]')!;
+    fetch(src, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : Promise.reject(r.status)))
+      .then((data: Record<string, unknown>) => {
+        for (const key of ['nodes', 'pods', 'uptime']) {
+          const el = card.querySelector(`[data-field="${key}"]`);
+          if (el && data[key] !== undefined) el.textContent = String(data[key]);
+        }
+        stateText.textContent = 'online';
+        state.classList.add('online');
+      })
+      .catch(() => {
+        stateText.textContent = 'station unreachable';
+      });
+  }
+</script>
+
+<style>
+  .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+  .state { display: flex; align-items: center; gap: 6px; color: var(--warn); }
+  .led { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  .state.online { color: #7FE0A0; }
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .stats div { display: flex; flex-direction: column; gap: 4px; padding: 12px; border-radius: 10px; background: var(--space); }
+  .stats strong { font-family: var(--font-display); font-size: 24px; }
+</style>

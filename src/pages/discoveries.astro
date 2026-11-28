@@ -1,0 +1,31 @@
+---
+import Base from '../layouts/Base.astro';
+import { discoveries, discoveryLabel, formatDate } from '../lib/content';
+import { url } from '../lib/paths';
+const items = await discoveries();
+---
+<Base title="Discoveries">
+  <div class="page-head">
+    <h1>Discoveries</h1>
+    <p class="soft" style="margin:0;font-size:18px">Things that finally worked, things that broke and what they taught me, and the decisions I made along the way.</p>
+  </div>
+  {items.length === 0 && <p class="soft">Nothing here yet. Logs with <code>kind: win</code> or <code>kind: blackbox</code>, and notes with <code>type: decision</code>, appear here.</p>}
+  <div class="list">
+    {items.map((d) => (
+      <a href={url(d.href)} class="card plain item">
+        <span class:list={['mono', 'kind', d.kind]}>{discoveryLabel[d.kind]}{d.date && ` · ${formatDate(d.date)}`}</span>
+        <h2>{d.title}</h2>
+        {d.summary && <p class="soft" style="margin:0">{d.summary}</p>}
+      </a>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .list { display: flex; flex-direction: column; gap: 16px; max-width: 800px; }
+  .item { color: var(--text); gap: 8px; }
+  .item:hover { border-color: var(--text-muted); color: var(--text); }
+  .kind.win { color: #7FE0A0; }
+  .kind.blackbox { color: var(--warn); }
+  .kind.decision { color: #A78BFA; }
+</style>
